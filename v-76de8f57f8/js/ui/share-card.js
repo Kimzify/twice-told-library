@@ -17,7 +17,8 @@ export const UI = 'Vazirmatn,system-ui,sans-serif';
 let card = { lines: [], at: 0 };
 let cardFile = null;
 
-// The sentences of the scene that stand closest to the reason come first.
+// The model's quote comes first. The others, and all of them when there is no quote, are the
+// sentences that share the most words with the reason and the story.
 export function bestLines(r, story = currentStory().story) {
   const parts = [];
   for (const p of r.text.replace(/_/g, '').replace(/\s+/g, ' ').match(/[^.!?]+[.!?]+["'\u201d\u2019)]*\s*/g) || [r.text]) {
@@ -38,7 +39,17 @@ export function bestLines(r, story = currentStory().story) {
   for (const a of all.sort((p, q) => q.v - p.v)) {
     if (best.length < 6 && best.every(b => a.i >= b.i + b.k || b.i >= a.i + a.k)) best.push(a);
   }
-  return best.length ? best.map(b => b.s) : [r.text.replace(/\s+/g, ' ').slice(0, 200).replace(/\s\S*$/, '') + ' \u2026'];
+  const lines = best.map(b => b.s);
+  if (r.quote) return [r.quote, ...lines.filter(s => !s.includes(r.quote) && !r.quote.includes(s))].slice(0, 6);
+  return lines.length ? lines : [r.text.replace(/\s+/g, ' ').slice(0, 200).replace(/\s\S*$/, '') + ' \u2026'];
+}
+
+// The words as a quotation. Where someone speaks in them, the marks of the book stay, and only a
+// mark that was cut off is added.
+export function marked(quote) {
+  const marks = quote.match(/["\u201c\u201d]/g) || [];
+  if (!marks.length || marks.includes('"')) return '\u201c' + quote.replace(/^["\u201c]|["\u201d]$/g, '') + '\u201d';
+  return (marks[0] === '\u201d' ? '\u201c' : '') + quote + (marks.at(-1) === '\u201c' ? '\u201d' : '');
 }
 
 export function wrap(g, text, width) {
@@ -157,7 +168,7 @@ export function paintCard(shape, r, quote, mine) {
     parts.push({ t: 'A book already told my story', s: 34, c: '#9c3f27', f: UI, b: 500, after: 16 });
   }
   parts.push(
-    { t: '\u201c' + quote.replace(/^["\u201c]|["\u201d]$/g, '') + '\u201d', s: mine ? 42 : 52, c: '#4a2c1c', f: SERIF, lh: 1.26, after: 26 },
+    { t: marked(quote), s: mine ? 42 : 52, c: '#4a2c1c', f: SERIF, lh: 1.26, after: 26 },
     { t: r.title, s: mine ? 40 : 46, c: '#4d3675', f: SERIF, b: 700, lh: 1.12, after: 6 },
     { t: place, s: 30, c: '#6b4d38', f: UI, lh: 1.4, after: 0 },
   );

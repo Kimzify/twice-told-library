@@ -17,7 +17,7 @@ export const WRONG = {
   offline: 'The library could not be reached. Check your connection, then try again.',
   full: 'The friends have read as many stories as they can today. Please come back tomorrow.',
   you: 'You have told many stories today. Please come back tomorrow.',
-  closed: 'The library does not know this browser any more. Please open your invite link again.',
+  closed: 'To search, please open the full link you were sent.',
 };
 export const LIVE_NOTE = 'Google’s Gemini reads your story. I keep it for 6 months to improve the search, without your name.';
 
@@ -48,8 +48,6 @@ export async function refusal(reply) {
   return detail === 'you' ? 'you' : 'full';
 }
 
-export const CLOSED = 'The friends only search for invited people for now. If you have an invite link, please open it again.';
-
 const examples = () => state.data.stories.filter(s => s.name).map(s => s.story.trim());
 
 export function initLive(page, sendImpl = send) {
@@ -71,21 +69,14 @@ export function initLive(page, sendImpl = send) {
   $('.note p').textContent = LIVE_NOTE;
   $('#private').hidden = false;
   $('#unsaved').onchange = e => click('don’t keep mine', { ticked: e.target.checked });
-  $('#help .x').onclick = () => offerHelp(false);
   clearStory();
   page.layout();
   let closed = false;
   enter().then(door => {
     closed = door === 'closed';
-    if (closed && !$('#story').value) hint(CLOSED);
   });
 
-  const offerHelp = yes => {
-    $('#help').hidden = !yes;
-  };
-
   function begin(story) {
-    offerHelp(false);
     state.data.stories[slot] = { name: '', story, seconds: FAR, results: [EMPTY] };
     state.data.none = story;
     state.chosen = slot;
@@ -123,7 +114,7 @@ export function initLive(page, sendImpl = send) {
   async function ask(story) {
     if (closed) {
       problem('search', { why: 'no invite' });
-      hint(CLOSED);
+      hint(WRONG.closed);
       return;
     }
     const save = !$('#unsaved').checked;
@@ -146,7 +137,6 @@ export function initLive(page, sendImpl = send) {
         state.data.stories[slot].books = step.books;
         live.found = true;
       }
-      if (step.help) offerHelp(true);
       if (step.step === 'done') answer(step.results, step.id);
       if (step.step === 'failed') fail(step.why);
     }
