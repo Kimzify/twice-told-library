@@ -1,5 +1,5 @@
-# The page of Twice Told
+# Twice Told has moved
 
-The published files of the website. They are made by a program, so changes here are lost with the next version.
+The website is now at https://kimzify.github.io/twice-told/ and its files are in https://github.com/Kimzify/twice-told/tree/gh-pages
 
-The project itself is at https://github.com/Kimzify/twice-told.
+This repository only sends old links to the new address.
