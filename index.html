@@ -14,13 +14,13 @@
   <title>Twice Told: the watercolour library</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Vazirmatn:wght@400;500;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="v-ed9f38a241/css/base.css">
-  <link rel="stylesheet" href="v-ed9f38a241/css/book.css">
-  <link rel="stylesheet" href="v-ed9f38a241/css/share.css">
-  <link rel="stylesheet" href="v-ed9f38a241/css/extras.css">
+  <link rel="stylesheet" href="v-15d7e5fa93/css/base.css">
+  <link rel="stylesheet" href="v-15d7e5fa93/css/book.css">
+  <link rel="stylesheet" href="v-15d7e5fa93/css/share.css">
+  <link rel="stylesheet" href="v-15d7e5fa93/css/extras.css">
   <script async src="https://cloud.umami.is/script.js" data-exclude-hash="true" data-website-id="55796738-1fc4-4bc3-bc0d-8bc85ea52462"></script>
 </head>
-<body data-server="https://twice-told.tail3f5524.ts.net https://twice-told-751284560145.europe-west4.run.app" data-live="true" data-scenes="23516" data-books="100" data-unit="books">
+<body data-server="https://twice-told.tail3f5524.ts.net https://twice-told-751284560145.europe-west4.run.app" data-live="true" data-scenes="23411" data-books="99" data-unit="books">
   <main id="stage">
     <canvas id="view" role="img" aria-label="A large painted library. Small friends made of reading things look for a story."></canvas>
     <canvas id="edge" aria-hidden="true"></canvas>
@@ -45,7 +45,10 @@
       <p id="hint" role="status"></p>
       <button class="go">Find my scenes</button>
       <div class="note"><p>This is a preview. Nothing you type is sent.</p>
-        <label id="private" hidden><input type="checkbox" id="unsaved">Don’t keep mine</label>
+        <div class="keep">
+          <label id="private" hidden><input type="checkbox" id="choice"><span>Don’t keep mine</span></label>
+          <a id="privacy" href="privacy.html" target="_blank" rel="noopener" hidden>Privacy</a>
+        </div>
       </div>
     </form>
 
@@ -144,6 +147,6 @@
   </div>
   <button id="show" type="button">Show bar</button>
 
-  <script type="module" src="v-ed9f38a241/js/main.js"></script>
+  <script type="module" src="v-15d7e5fa93/js/main.js"></script>
 </body>
 </html>

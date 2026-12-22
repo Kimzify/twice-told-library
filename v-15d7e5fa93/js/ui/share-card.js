@@ -1,12 +1,8 @@
-/* The card to share: the library above, the scene below. */
+/* The card to share: the words of the book over the library at night (render/night-card.js). */
 
-import { clamp, noise } from '../math.js';
 import { $, currentStory, state } from '../state.js';
-import { canvas, getGrain, star } from '../render/brush.js';
-import { drawFriends, halo } from '../render/draw-scene.js';
 import { rightToLeft } from '../render/glass.js';
-import { H, W, getRoom } from '../render/library.js';
-import { getQueue, setQueue } from '../render/stage-gl.js';
+import { CREAM, GOLD, loadFriends, nightScene, planOf, star } from '../render/night-card.js';
 import { placeName } from './results-book.js';
 import { click, problem, track } from './track.js';
 
@@ -69,151 +65,93 @@ export function wrap(g, text, width) {
   return rows;
 }
 
-export function cardTagline(library = state.library) {
-  return `Your life, in ${library.books} classic ${library.unit}`;
-}
-
-// A window into the library, with every friend in it. The paper shows around its torn edge.
-export function paintView(g, x, y, w, h, cx, cy, z) {
-  const q = 4;
-  const ew = Math.ceil(w / q);
-  const eh = Math.ceil(h / q);
-  const torn = canvas(ew, eh);
-  const tg = torn.getContext('2d');
-  const d = tg.createImageData(ew, eh);
-  const reach = Math.min(ew, eh) * 0.055;
-
-  g.save();
-  g.beginPath();
-  g.rect(x, y, w, h);
-  g.clip();
-  g.translate(x + w / 2 - cx * z, y + h / 2 - cy * z);
-  g.scale(z, z);
-  g.drawImage(getRoom(), 0, 0, W, H);
-
-  const keep = [state.T, state.playing, state.lights, getQueue()];
-  state.T = 0.5;
-  state.playing = false;
-  state.lights = [];
-  setQueue([]);
-  drawFriends(g, 0);
-  halo(g, 1266, 917, 90, 0.3);
-  [state.T, state.playing, state.lights] = keep;
-  setQueue(keep[3]);
-  g.restore();
-
-  for (let b = 0; b < eh; b++) {
-    for (let a = 0; a < ew; a++) {
-      const m = Math.min(a, b, ew - 1 - a, eh - 1 - b);
-      const v = m / reach - 0.1 - noise(a / 13, b / 13, 4) * 0.75 - noise(a / 4, b / 4, 6) * 0.32;
-      const i = (b * ew + a) * 4;
-      d.data[i] = 246;
-      d.data[i + 1] = 233;
-      d.data[i + 2] = 205;
-      d.data[i + 3] = 255 * (1 - clamp(v * 2.6));
-    }
+// The same number of lines, but all about as long, so that no word is left alone at the end.
+export function balanced(g, text, width) {
+  const count = wrap(g, text, width).length;
+  let low = Math.min(width, Math.max(...text.split(/\s+/).map(w => g.measureText(w).width)));
+  let high = width;
+  while (high - low > 4) {
+    const mid = (low + high) / 2;
+    if (wrap(g, text, mid).length <= count) high = mid;
+    else low = mid;
   }
-  tg.putImageData(d, 0, 0);
-  g.drawImage(torn, x, y, w, h);
+  return wrap(g, text, high);
 }
+
+// Every row of the card. The quote and the person's story get smaller until everything fits, the rest only a little.
+export function setRows(g, parts, w, h) {
+  for (let z = 1; ; z *= 0.96) {
+    const rows = [];
+    let tall = 0;
+    for (const p of parts) {
+      const s = p.s * (p.body ? z : Math.max(z, 0.8));
+      const font = `${p.b || 400} ${s}px ${p.f}`;
+      g.font = font;
+      for (const t of balanced(g, p.t, p.w ?? w)) {
+        rows.push({ t, font, color: p.c, y: tall + s * 0.92, rtl: rightToLeft(p.t) });
+        tall += s * (p.lh || 1.25);
+      }
+      tall += p.after * Math.max(z, 0.6);
+    }
+    if (tall <= h || z < 0.25) return { rows, tall };
+  }
+}
+
+const cut = (text, most) => ([...text].length > most ? [...text].slice(0, most).join('').replace(/\s\S*$/, '') + ' \u2026' : text);
 
 export function paintCard(shape, r, quote, mine) {
   const [w, h] = SHAPES[shape];
   const cv = $('#card');
   const g = cv.getContext('2d');
+  const wide = shape === 'wide';
+  const u = wide ? 0.7 : 1;
   cv.width = w;
   cv.height = h;
-  g.fillStyle = '#f6e9cd';
-  g.fillRect(0, 0, w, h);
+  g.drawImage(nightScene(shape, mine, [w, h]), 0, 0);
 
-  const textBox =
-    shape === 'wide'
-      ? [610, 52, 530, 571]
-      : shape === 'story'
-        ? [110, mine ? 880 : 1000, 860, mine ? 760 : 640]
-        : [96, mine ? 520 : 640, 888, mine ? 760 : 640];
-
-  if (shape === 'wide') paintView(g, 8, 8, 580, h - 16, 1205, 905, 1.06);
-  else if (shape === 'story') paintView(g, 10, 10, w - 20, mine ? 850 : 970, 1215, mine ? 835 : 800, 1.0);
-  else paintView(g, 10, 10, w - 20, mine ? 490 : 610, 1225, mine ? 960 : 920, 1.02);
-
-  g.save();
-  g.globalCompositeOperation = 'multiply';
-  g.fillStyle = g.createPattern(getGrain(), 'repeat');
-  g.globalAlpha = 0.5;
-  g.fillRect(0, 0, w, h);
-  g.restore();
-
-  const [x, y, bw, bh] = textBox;
-  const big = shape === 'wide' ? 0.74 : shape === 'story' ? 1.2 : 1.06;
   const place = `${r.author}, ${placeName(r.place)}`;
-  const parts = [];
-
-  if (mine) {
-    const s = currentStory().story;
-    const cutAt = 230;
-    parts.push(
-      { t: 'My story', s: 31, c: '#9c3f27', f: UI, b: 500, after: 8 },
-      {
-        t: [...s].length > cutAt ? [...s].slice(0, cutAt).join('').replace(/\s\S*$/, '') + ' \u2026' : s,
-        s: 38,
-        c: '#4a2c1c',
-        f: SERIF,
-        lh: 1.3,
-        after: 40,
-      },
-      { t: 'A book that already told it', s: 31, c: '#9c3f27', f: UI, b: 500, after: 8 },
-    );
-  } else {
-    parts.push({ t: 'A book already told my story', s: 34, c: '#9c3f27', f: UI, b: 500, after: 16 });
-  }
+  const beside = wide ? undefined : 660; // Quill is next to the title
+  const label = (t, after) => ({ t, s: 36 * u, c: GOLD, f: UI, b: 500, after: after * u });
+  const parts = mine
+    ? [
+        label('My story', 8),
+        { t: cut(currentStory().story, 230), s: 48 * u, c: CREAM, f: SERIF, lh: 1.24, after: 34 * u, body: true },
+        label('A book already told it', 8),
+      ]
+    : [label('A book already told my story', 16)];
   parts.push(
-    { t: marked(quote), s: mine ? 42 : 52, c: '#4a2c1c', f: SERIF, lh: 1.26, after: 26 },
-    { t: r.title, s: mine ? 40 : 46, c: '#4d3675', f: SERIF, b: 700, lh: 1.12, after: 6 },
-    { t: place, s: 30, c: '#6b4d38', f: UI, lh: 1.4, after: 0 },
+    { t: marked(quote), s: (mine ? 62 : shape === 'story' ? 92 : 80) * u, c: CREAM, f: SERIF, lh: 1.15, after: 22 * u, body: true },
+    { t: r.title, w: beside, s: 54 * u, c: GOLD, f: SERIF, b: 700, lh: 1.1, after: 6 * u },
+    { t: place, w: beside, s: 33 * u, c: '#f3e3cf', f: UI, lh: 1.3, after: 0 },
   );
 
-  let z = big;
-  let rows;
-  let tall;
-  for (;; z *= 0.96) {
-    rows = [];
-    tall = 0;
-    for (const p of parts) {
-      const s = p.s * z;
-      g.font = `${p.b || 400} ${s}px ${p.f}`;
-      for (const t of wrap(g, p.t, bw)) {
-        rows.push([t, g.font, p.c, tall + s, rightToLeft(p.t)]);
-        tall += s * (p.lh || 1.25);
-      }
-      tall += p.after * z;
-    }
-    if (tall <= bh || z < 0.35) break;
-  }
-
-  const y0 = y + ((bh - tall) / 2) * (shape === 'wide' ? 0.8 : 0.7);
+  const [x, y, bw, bh] = planOf(shape, mine).text;
+  const { rows, tall } = setRows(g, parts, bw, bh);
+  const top = y + Math.max(0, (bh - tall) / 2);
+  g.save();
   g.textBaseline = 'alphabetic';
-  for (const [t, font, col, dy, rtl] of rows) {
-    g.font = font;
-    g.fillStyle = col;
-    g.direction = rtl ? 'rtl' : 'ltr';
-    g.textAlign = rtl ? 'right' : 'left';
-    g.fillText(t, rtl ? x + bw : x, y0 + dy);
+  g.shadowColor = '#200d1c';
+  g.shadowBlur = 18 * u;
+  for (const row of rows) {
+    g.font = row.font;
+    g.fillStyle = row.color;
+    g.direction = row.rtl ? 'rtl' : 'ltr';
+    // The wide card has the words at the side, so every text starts where its language starts.
+    g.textAlign = !wide ? 'center' : row.rtl ? 'right' : 'left';
+    g.fillText(row.t, !wide ? x + bw / 2 : row.rtl ? x + bw : x, top + row.y);
   }
 
   // The name, small, at the end.
-  const fy = shape === 'story' ? h - 190 : h - (shape === 'wide' ? 42 : 52);
-  const u = shape === 'wide' ? 0.8 : 1;
+  const s = wide ? 28 : 36;
+  const fy = shape === 'story' ? h - 208 : h - (wide ? 40 : 34);
   g.direction = 'ltr';
   g.textAlign = 'left';
-  star(g, x + 13 * u, fy - 10 * u, 15 * u, '#d99a2b');
-  g.fillStyle = '#4a2c1c';
-  g.font = `700 ${34 * u}px ${SERIF}`;
-  g.fillText('Twice Told', x + 40 * u, fy);
-  const tw = g.measureText('Twice Told').width;
-  g.fillStyle = '#6b4d38';
-  g.font = `400 ${23 * u}px ${UI}`;
-  g.fillText(cardTagline(), x + 40 * u + tw + 18 * u, fy - 2);
+  g.font = `700 ${s}px ${SERIF}`;
+  const left = wide ? x : (w - g.measureText('Twice Told').width - s) / 2;
+  g.fillStyle = CREAM;
+  g.fillText('Twice Told', left + s, fy);
+  g.restore();
+  star(g, left + s * 0.36, fy - s * 0.3, s * 0.44, GOLD);
 
   cv.setAttribute('aria-label', `Card: ${quote} ${r.title}, ${place}`);
 }
@@ -232,13 +170,17 @@ export function refreshCard() {
 }
 
 export async function openShare() {
-  card = { lines: bestLines(currentStory().results[state.shown]), at: 0 };
+  const r = currentStory().results[state.shown];
+  card = { lines: bestLines(r), at: 0 };
+  // With the words: a browser only loads the letters it needs, and Persian ones are a separate file.
+  const all = [currentStory().story, r.title, r.author, r.place, ...card.lines].join(' ');
   $('#mine').checked = false;
   $('#share').showModal();
   refreshCard();
-  await Promise.allSettled(
-    ['400 40px Amiri', '700 40px Amiri', '400 30px Vazirmatn', '500 30px Vazirmatn'].map(f => document.fonts.load(f)),
-  );
+  await Promise.allSettled([
+    loadFriends(),
+    ...['400 40px Amiri', '700 40px Amiri', '400 30px Vazirmatn', '500 30px Vazirmatn'].map(f => document.fonts.load(f, all)),
+  ]);
   if ($('#share').open) refreshCard();
 }
 
@@ -256,6 +198,7 @@ function savePicture() {
 }
 
 export function initShare() {
+  loadFriends();
   document.querySelectorAll('[name=shape],#mine').forEach(e => (e.onchange = () => {
     if (e.id === 'mine') click('my story on the card', { ticked: e.checked });
     else click('card shape', { shape: e.value });

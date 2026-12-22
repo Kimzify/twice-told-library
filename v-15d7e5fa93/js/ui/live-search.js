@@ -4,7 +4,7 @@
 
 import { $, state } from '../state.js';
 import { READ } from '../animation/timeline.js';
-import { enter, send } from './server.js';
+import { enter, isGuest, send } from './server.js';
 import { clearStory, hint, hush, longEnough } from './story-form.js';
 import { click, problem, track } from './track.js';
 
@@ -19,7 +19,17 @@ export const WRONG = {
   you: 'You have told many stories today. Please come back tomorrow.',
   closed: 'To search, please open the full link you were sent.',
 };
-export const LIVE_NOTE = 'Google’s Gemini reads your story. I keep it for 6 months to improve the search, without your name.';
+// Friends can say no to keeping their story. Strangers have to say yes first.
+export const NOTES = {
+  friend: {
+    note: 'Google’s Gemini reads your story. I keep it for 6 months to improve the search, without your name.',
+    choice: 'Don’t keep mine',
+  },
+  guest: {
+    note: 'Google’s Gemini reads your story. I only keep it if you ask.',
+    choice: 'Keep mine for 6 months, to improve the search',
+  },
+};
 
 // Splits a stream of text chunks into complete NDJSON lines. Returns the parsed steps and the unfinished rest.
 export function splitLines(rest, chunk) {
@@ -66,14 +76,27 @@ export function initLive(page, sendImpl = send) {
   document.body.classList.add('bare');
   $('#show').style.display = 'none';
   $('#play').disabled = true;
-  $('.note p').textContent = LIVE_NOTE;
+  let who = '';
+  // A tick means the opposite for the other kind of visitor, so it is taken away when the kind changes.
+  function greet() {
+    const now = isGuest() ? 'guest' : 'friend';
+    if (now === who) return;
+    who = now;
+    $('.note p').textContent = NOTES[who].note;
+    $('#private span').textContent = NOTES[who].choice;
+    $('#choice').checked = false;
+  }
+  greet();
   $('#private').hidden = false;
-  $('#unsaved').onchange = e => click('don’t keep mine', { ticked: e.target.checked });
+  $('#privacy').hidden = false;
+  $('#choice').onchange = e => click(who === 'guest' ? 'keep mine' : 'don’t keep mine', { ticked: e.target.checked });
+  $('#privacy').onclick = () => click('privacy');
   clearStory();
   page.layout();
   let closed = false;
   enter().then(door => {
     closed = door === 'closed';
+    greet();
   });
 
   function begin(story) {
@@ -117,14 +140,15 @@ export function initLive(page, sendImpl = send) {
       hint(WRONG.closed);
       return;
     }
-    const save = !$('#unsaved').checked;
     const kind = examples().includes(story) ? 'example' : 'own';
     asked = performance.now();
     begin(story);
-    track('search', { saved: save, story: kind });
     const door = await enter(); // the server may still be waking up
     closed = door === 'closed';
     if (door !== 'open') return fail(door);
+    greet();
+    const save = who === 'guest' ? $('#choice').checked : !$('#choice').checked;
+    track('search', { saved: save, story: kind, who });
     let reply;
     try {
       reply = await sendImpl('/api/search', { story, save });

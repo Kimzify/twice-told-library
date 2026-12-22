@@ -309,8 +309,17 @@ textarea:focus-visible {
   }
 }
 
-#private {
+.keep {
+  display: flex;
+  gap: 4px 14px;
+  align-items: center;
+  justify-content: space-between;
   margin-top: 8px;
+}
+
+#privacy {
+  padding: 5px 0;
+  color: inherit;
 }
 
 #private {
