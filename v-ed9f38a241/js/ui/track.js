@@ -1,6 +1,5 @@
 /* Counts what happens on the page, for the visitor statistics (Umami). The server adds Umami's script only when
-   statistics are turned on. Never give this a story, a scene, a book or anything a person typed, and never
-   count the offer of help: that somebody may be in danger is nobody's statistic.
+   statistics are turned on. Never give this a story, a scene, a book or anything a person typed.
 
    Names: "click: …" for a button, "problem: …" for anything that went wrong, and a plain word for a result. */
 

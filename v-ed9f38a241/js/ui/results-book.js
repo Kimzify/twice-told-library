@@ -19,6 +19,7 @@ export function placeName(p) {
     .replace(/[A-Z]{2,}/g, w =>
       /^[IVXLC]+$/.test(w) ? w : /^(AND|OF|THE|IN)$/.test(w) ? w.toLowerCase() : w[0] + w.slice(1).toLowerCase(),
     )
+    .replace(/(\p{Ll}['\u2019])S\b/gu, '$1s')
     .replace(/: the/, ': The');
 }
 

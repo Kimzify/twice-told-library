@@ -2,8 +2,7 @@
    Many browsers block cookies between two addresses, so the page shows a pass itself. It gets the pass
    for the code in the invite link, and keeps it in this browser.
 
-   There can be two servers: first Kimia's own computer, which is not always on, and then the one at Google,
-   which does not answer everywhere. The page uses the first one that lets it in. */
+   There can be two servers, and the first one is not always on. The page uses the first one that lets it in. */
 
 const PASS = 'twice-told pass';
 const CODE = 'twice-told invite';

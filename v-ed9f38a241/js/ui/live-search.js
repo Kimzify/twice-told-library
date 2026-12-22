@@ -69,7 +69,6 @@ export function initLive(page, sendImpl = send) {
   $('.note p').textContent = LIVE_NOTE;
   $('#private').hidden = false;
   $('#unsaved').onchange = e => click('don’t keep mine', { ticked: e.target.checked });
-  $('#help .x').onclick = () => offerHelp(false);
   clearStory();
   page.layout();
   let closed = false;
@@ -77,12 +76,7 @@ export function initLive(page, sendImpl = send) {
     closed = door === 'closed';
   });
 
-  const offerHelp = yes => {
-    $('#help').hidden = !yes;
-  };
-
   function begin(story) {
-    offerHelp(false);
     state.data.stories[slot] = { name: '', story, seconds: FAR, results: [EMPTY] };
     state.data.none = story;
     state.chosen = slot;
@@ -143,7 +137,6 @@ export function initLive(page, sendImpl = send) {
         state.data.stories[slot].books = step.books;
         live.found = true;
       }
-      if (step.help) offerHelp(true);
       if (step.step === 'done') answer(step.results, step.id);
       if (step.step === 'failed') fail(step.why);
     }
